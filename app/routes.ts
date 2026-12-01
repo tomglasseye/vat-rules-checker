@@ -21,6 +21,7 @@ export default [
         route("rates", "routes/admin/rates.tsx"),
         route("clients/:slug", "routes/admin/client-layout.tsx", [
           index("routes/admin/client-rules.tsx"),
+          route("setup", "routes/admin/client-setup.tsx"),
           route("try", "routes/admin/client-try.tsx"),
           route("versions", "routes/admin/client-versions.tsx"),
           route("users", "routes/admin/client-users.tsx"),

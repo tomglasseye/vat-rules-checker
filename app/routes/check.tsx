@@ -1,9 +1,10 @@
 import { data, Link } from "react-router";
 import { Checker, SaveToLog } from "~/components/Checker";
 import { Banner, PageHeader, buttonClass } from "~/components/ui";
-import { DEFAULT_INPUT, inputFromParams, saleFromJson } from "~/engine";
+import { draftFromParams, saleFromJson } from "~/engine";
 import { authContext, requireActiveClient } from "~/lib/auth.server";
-import { saveCheck } from "~/models/checks.server";
+import { commonRoutes, saveCheck } from "~/models/checks.server";
+import { getClientSetup } from "~/models/clients.server";
 import { ratesOn } from "~/models/rates.server";
 import { getPublished } from "~/models/rules.server";
 import type { Route } from "./+types/check";
@@ -13,15 +14,17 @@ export const meta: Route.MetaFunction = () => [{ title: "Check a sale · VAT Rul
 export async function loader({ request, context }: Route.LoaderArgs) {
   const auth = context.get(authContext);
   const client = auth.activeClient;
-  const initial = inputFromParams(new URL(request.url).searchParams, DEFAULT_INPUT);
-  if (!client) return { client: null, ruleSet: null, rates: {}, initial, isAdmin: auth.isAdmin };
-  const [published, rates] = await Promise.all([getPublished(client.id), ratesOn()]);
+  const initial = draftFromParams(new URL(request.url).searchParams);
+  if (!client) return { client: null, ruleSet: null, rates: {}, initial, isAdmin: auth.isAdmin, warehouses: [], shortcuts: [] };
+  const [published, rates, setup, shortcuts] = await Promise.all([getPublished(client.id), ratesOn(), getClientSetup(client.id), commonRoutes(client.id)]);
   return {
     client: { id: client.id, name: client.name, slug: client.slug },
     ruleSet: published ? { id: published.id, version: published.version!, rules: published.rules, publishedAt: published.publishedAt?.toISOString() ?? null } : null,
     rates,
     initial,
     isAdmin: auth.isAdmin,
+    warehouses: setup.warehouses,
+    shortcuts,
   };
 }
 
@@ -44,7 +47,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function Check({ loaderData }: Route.ComponentProps) {
-  const { client, ruleSet, rates, initial, isAdmin } = loaderData;
+  const { client, ruleSet, rates, initial, isAdmin, warehouses, shortcuts } = loaderData;
   if (!client) {
     return (
       <>
@@ -74,19 +77,22 @@ export default function Check({ loaderData }: Route.ComponentProps) {
     <>
       <PageHeader
         title="Check a sale"
-        intro={`Enter where the goods ship from and go to, and who's buying. You'll get the VAT treatment, the company to invoice from, and the wording the invoice needs.`}
+        intro="Answer a few questions about the sale. You'll see which company invoices it, the VAT to charge and the wording the invoice needs."
         actions={isAdmin ? <Link to={`/admin/clients/${client.slug}`} className={buttonClass("default", "sm")}>Edit rules</Link> : null}
       />
       <Checker
-        key={`${client.id}-${ruleSet.id}`}
+        key={`${client.id}-${ruleSet.id}-${JSON.stringify(initial)}`}
         rules={ruleSet.rules}
         rates={rates}
         initial={initial}
         organizationId={client.id}
         showInternals={isAdmin}
+        warehouses={warehouses}
+        shortcuts={shortcuts}
+        askOrderRef
         ruleHref={isAdmin ? (id) => `/admin/clients/${client.slug}?rule=${encodeURIComponent(id)}` : undefined}
         versionLabel={`Rules version ${ruleSet.version}${ruleSet.publishedAt ? `, published ${new Date(ruleSet.publishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}`}
-        footer={({ inp, vies }) => <SaveToLog ruleSetId={ruleSet.id} inp={inp} vies={vies} />}
+        footer={({ inp, vies, orderRef, reset }) => <SaveToLog ruleSetId={ruleSet.id} inp={inp} vies={vies} orderRef={orderRef} reset={reset} />}
       />
     </>
   );

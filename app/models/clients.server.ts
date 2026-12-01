@@ -1,5 +1,5 @@
 import { and, asc, eq, sql } from "drizzle-orm";
-import { starterRules, starterTests } from "~/engine";
+import { DISPATCH_PLACES, starterRules, starterTests } from "~/engine";
 import { db, newId, schema } from "~/lib/db.server";
 
 export async function getClientBySlug(slug: string) {
@@ -93,4 +93,44 @@ export async function addMember(organizationId: string, input: { name: string; e
 
 export async function removeMember(organizationId: string, memberId: string) {
   await db().delete(schema.member).where(and(eq(schema.member.organizationId, organizationId), eq(schema.member.id, memberId)));
+}
+
+// ---- Client set-up ----
+// Stored as JSON in organization.metadata (Better Auth's free-form field for an organisation),
+// so it needs no schema change and moves across with the table when Better Auth takes it over.
+
+export interface ClientSetup {
+  /** Where the client ships goods from, in the order the checker should offer them */
+  warehouses: string[];
+}
+
+export function parseSetup(metadata: string | null | undefined): ClientSetup {
+  let o: Record<string, unknown> = {};
+  try {
+    const v = metadata ? JSON.parse(metadata) : {};
+    if (v && typeof v === "object") o = v as Record<string, unknown>;
+  } catch {
+    // Not JSON: treat as empty
+  }
+  const w = Array.isArray(o.warehouses) ? o.warehouses : [];
+  return { warehouses: DISPATCH_PLACES.filter((p) => w.includes(p)) };
+}
+
+export async function getClientSetup(organizationId: string): Promise<ClientSetup> {
+  const [org] = await db().select({ metadata: schema.organization.metadata }).from(schema.organization).where(eq(schema.organization.id, organizationId)).limit(1);
+  return parseSetup(org?.metadata);
+}
+
+/** Saves the set-up, keeping any other keys already in the metadata */
+export async function saveClientSetup(organizationId: string, setup: ClientSetup) {
+  const [org] = await db().select({ metadata: schema.organization.metadata }).from(schema.organization).where(eq(schema.organization.id, organizationId)).limit(1);
+  let rest: Record<string, unknown> = {};
+  try {
+    const v = org?.metadata ? JSON.parse(org.metadata) : {};
+    if (v && typeof v === "object") rest = v as Record<string, unknown>;
+  } catch {
+    rest = {};
+  }
+  const warehouses = DISPATCH_PLACES.filter((p) => setup.warehouses.includes(p));
+  await db().update(schema.organization).set({ metadata: JSON.stringify({ ...rest, warehouses }) }).where(eq(schema.organization.id, organizationId));
 }

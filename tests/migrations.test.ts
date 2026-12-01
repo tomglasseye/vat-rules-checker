@@ -53,10 +53,15 @@ test("only one draft per client", async () => {
 });
 
 test("the migration runner applies each migration once", async () => {
-  expect(firstRun).toEqual(["20261016073952_init", "20261016074013_seed_demo", "20261019154653_uk_stock_reroute", "20261028154545_enable_rls"]);
+  expect(firstRun).toEqual(["20261016073952_init", "20261016074013_seed_demo", "20261019154653_uk_stock_reroute", "20261028154545_enable_rls", "20261201140000_demo_warehouses"]);
   expect(await migrate(url, "./db/migrations", () => {})).toEqual([]);
   const { rows } = await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM app_migrations`);
-  expect(rows[0].n).toBe(4);
+  expect(rows[0].n).toBe(5);
+});
+
+test("the demo client ships from the UK and the Netherlands", async () => {
+  const { rows } = await db.query<{ metadata: string }>(`SELECT metadata FROM organization WHERE id = 'org_demo'`);
+  expect(JSON.parse(rows[0].metadata)).toEqual({ warehouses: ["UK", "Netherlands"] });
 });
 
 test("every table has Row-Level Security turned on, so Supabase's Data API can't reach it", async () => {

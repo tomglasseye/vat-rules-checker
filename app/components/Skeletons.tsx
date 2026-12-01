@@ -182,6 +182,7 @@ function RatesSkeleton() {
 
 export const CLIENT_TABS = [
   { path: "", label: "Draft rules" },
+  { path: "/setup", label: "Set-up" },
   { path: "/try", label: "Try the draft" },
   { path: "/versions", label: "Published versions" },
   { path: "/users", label: "Staff accounts" },
@@ -199,6 +200,14 @@ export function ClientTabSkeleton({ tab }: { tab: string }) {
           <Bone className="w-3/4" />
           <Bone className="w-40" />
         </Card>
+      </>
+    );
+  }
+  if (tab === "/setup") {
+    return (
+      <>
+        <Header title="Set-up" />
+        <FormCard title="Ships from" fields={4} />
       </>
     );
   }
