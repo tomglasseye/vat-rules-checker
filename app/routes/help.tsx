@@ -68,6 +68,7 @@ const CHECKING = [
 ];
 const ADMIN = [
   { id: "clients", title: "Clients" },
+  { id: "setup", title: "Client set-up" },
   { id: "rules", title: "Edit the draft rules" },
   { id: "tests", title: "Tests and checks" },
   { id: "try", title: "Try the draft" },
@@ -127,51 +128,47 @@ export default function Help() {
         <Contents isAdmin={isAdmin} />
 
         <div className="grid min-w-0 gap-5">
-          <Section id="check" title="Check a sale" sub="The numbers match the boxes on the page; the result updates as you go.">
-            <p>Open <Link to="/check" className="font-medium text-accent hover:underline">Check a sale</Link> from the menu and fill in the boxes:</p>
+          <Section id="check" title="Check a sale" sub="Only the questions that can change the answer are asked, so you'll often see just three.">
+            <p>Open <Link to="/check" className="font-medium text-accent hover:underline">Check a sale</Link> from the menu:</p>
             <Steps>
-              <Step n={1}><Ui>Ships from</Ui>: the country the goods leave from, either the UK or an EU country.</Step>
-              <Step n={2}><Ui>Delivered to</Ui>: where the goods are physically delivered.</Step>
-              <Step n={3}><Ui>Customer based in</Ui>: where the buyer's company (or the consumer) is based. This can be a different country from the delivery.</Step>
-              <Step n={4}><Ui>Customer type</Ui>: <Ui>B2B</Ui> for a business, <Ui>B2C</Ui> for a consumer.</Step>
-              <Step n={5}><Ui>Customer EU VAT number</Ui>: business sales only. Type it and check it (see <a href="#vies" className="font-medium text-accent hover:underline">Check a VAT number</a>).</Step>
+              <Step n={1}><Ui>Order reference</Ui> (optional): type it first, so the saved record is easy to find later.</Step>
+              <Step n={2}><Ui>Who's the customer?</Ui>: <Ui>A business</Ui> or <Ui>A consumer</Ui>. For a business, paste their EU VAT number. It's checked straight away (see <a href="#vies" className="font-medium text-accent hover:underline">Check a VAT number</a>).</Step>
+              <Step n={3}><Ui>Where are the goods going?</Ui>: filled in from the VAT number when there is one. Change it if the goods are delivered somewhere else.</Step>
+              <Step n={4}><Ui>Where is it shipping from?</Ui>: pick one of your warehouses, or <Ui>Somewhere else</Ui> for any other country.</Step>
             </Steps>
+            <p>Now and then an extra question appears, such as where a business customer with no EU VAT number is based. That's because the answer depends on it.</p>
+            <Tip>Your most common sales appear above the questions as shortcuts. Pick one to fill in the countries in one go.</Tip>
           </Section>
 
           <Section id="result" title="Read the result">
-            <p>The bar at the top tells you whether you can go ahead:</p>
+            <p>The bar at the top tells you whether you can go ahead, and the line under it says what to do:</p>
             <Points>
               <li><Chip tone="ok">Ready to invoice</Chip> Go ahead and raise the invoice as shown.</li>
-              <li><Chip tone="warn">Check before invoicing</Chip> Something needs confirming first, usually the customer's VAT number. The compliance checks say what.</li>
-              <li><Chip tone="block">Do not invoice</Chip> The sale can't go ahead as it stands. For example, the goods have to go through the Netherlands warehouse first. The checks explain why.</li>
+              <li><Chip tone="warn">Check before invoicing</Chip> Do what <Ui>Before you invoice</Ui> says first, usually checking the customer's VAT number.</li>
+              <li><Chip tone="block">Do not invoice</Chip> The sale can't go ahead as it stands. If shipping from another of your warehouses would fix it, a button offers to check the sale again from there.</li>
             </Points>
             <p>Below that:</p>
             <Points>
-              <li><Ui>Rate and tax code</Ui>: the VAT rate to charge and the code for your records.</li>
-              <li><Ui>Invoice from</Ui>: which company raises the invoice (the UK company or the Netherlands company), and which VAT registration and letterhead to use.</li>
-              <li><Ui>Invoice wording</Ui>: the text the invoice must carry. <Ui>Copy</Ui> puts it on your clipboard.</li>
-              <li><Ui>Compliance checks</Ui>: anything to confirm or do before invoicing.</li>
-              <li><Ui>Why this result</Ui>: the rule that decided it and the rules version in use.</li>
+              <li><Ui>For the invoice</Ui>: which company raises the invoice and the wording the invoice must carry. <Ui>Copy</Ui> copies the wording; <Ui>Copy all for the invoice</Ui> copies the company, the VAT and the wording together.</li>
+              <li><Ui>Also note</Ui>: anything else worth knowing about the sale.</li>
+              <li><Ui>Details</Ui> (click to open): the tax code, the rule that decided it, its legal reference and the rules version in use.</li>
             </Points>
           </Section>
 
           <Section id="vies" title="Check a VAT number" sub="Business sales are only zero-rated with a valid EU VAT number.">
-            <Steps>
-              <Step n={1}>Choose <Ui>B2B</Ui>, then type the number in box 5 with its two-letter country code, such as DE123456789. Greece uses EL.</Step>
-              <Step n={2}>Press <Ui>Check with VIES</Ui>. This asks the EU's own VAT number service.</Step>
-            </Steps>
+            <p>Choose <Ui>A business</Ui> and paste the number with its two-letter country code, such as DE123456789 (Greece uses EL). It's checked with VIES, the EU's own VAT number service, as soon as it's complete.</p>
             <Points>
               <li><b className="font-medium text-ok">Valid</b>: the registered name and address appear, where the country shares them. Check they match the customer on the order.</li>
-              <li><b className="font-medium text-block">Not valid</b>: the sale is treated as a consumer sale (B2C) and the tax is worked out again automatically.</li>
-              <li><b className="font-medium text-warn">VIES didn't answer</b>: the EU service is sometimes down. Don't zero-rate the sale until the number is checked; try again in a few minutes.</li>
+              <li><b className="font-medium text-block">Not valid</b>: the sale is treated as a consumer sale and the tax is worked out again automatically.</li>
+              <li><b className="font-medium text-warn">VIES didn't answer</b>: the EU service is sometimes down. Don't zero-rate the sale until the number is checked: press <Ui>Check again</Ui> in a few minutes.</li>
             </Points>
             <Tip>UK (GB) VAT numbers aren't in VIES since Brexit. Northern Ireland businesses trading goods use numbers starting XI, which are.</Tip>
           </Section>
 
           <Section id="save" title="Save a check" sub="Keeps a record of the decision for each order.">
             <Steps>
-              <Step n={1}>Once the result is right, type the order reference in box 6, <Ui>Order reference</Ui>.</Step>
-              <Step n={2}>Press <Ui>Save to log</Ui>. <Ui>View the record</Ui> opens what was saved.</Step>
+              <Step n={1}>Once the answer is right, press <Ui>Save to log</Ui> under it. The order reference from the top is saved with it.</Step>
+              <Step n={2}><Ui>View the record</Ui> opens what was saved, and <Ui>Check another sale</Ui> clears the form for the next one.</Step>
             </Steps>
             <p>Each record keeps the sale, the result, the rules version that decided it and any VIES answer, which is the evidence an auditor asks for. The result is worked out again on the server before it's saved, so the record always matches the published rules.</p>
           </Section>
@@ -180,7 +177,8 @@ export default function Help() {
             <Points>
               <li><Link to="/history" className="font-medium text-accent hover:underline">Saved checks</Link> lists every check saved for {company}, newest first.</li>
               <li>Search by order reference to find one.</li>
-              <li>Open a check to see the full result and the VIES evidence. <Ui>Check this sale again</Ui> opens the same sale in the checker with today's rules.</li>
+              <li>Open a check to see the full result and the VIES evidence.</li>
+              <li><Ui>Check again</Ui> (in the list, or <Ui>Check this sale again</Ui> on a record) opens the same sale in the checker with today's rules.</li>
             </Points>
           </Section>
 
@@ -204,6 +202,14 @@ export default function Help() {
                   <li><Link to="/admin" className="font-medium text-accent hover:underline">Clients</Link> in the Admin menu lists every client with its live rules version, number of staff and checks in the last 30 days.</li>
                   <li>To add one, fill in <Ui>Add a client</Ui>: the company name, and whether to start from the starter rules or a copy of another client's draft.</li>
                   <li>A new client's staff can't check sales until you've reviewed the draft rules and published them.</li>
+                </Points>
+              </Section>
+
+              <Section id="setup" title="Client set-up" sub="Clients > client > Set-up">
+                <Points>
+                  <li><Ui>Ships from</Ui>: tick the countries where the client holds stock. Its staff see these as buttons on the checker, with <Ui>Somewhere else</Ui> for any other country.</li>
+                  <li>When a sale is blocked, the checker looks for one of these that would let it go ahead and offers to check again from there.</li>
+                  <li>With nothing ticked, staff choose from every country.</li>
                 </Points>
               </Section>
 

@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, sql } from "drizzle-orm";
 import { evaluate, inputNotes, type CheckInput } from "~/engine";
 import { db, newId, schema } from "~/lib/db.server";
 import type { StoredResult } from "../../db/schema";
@@ -96,4 +96,25 @@ export async function getCheck(organizationId: string, id: string) {
     .where(and(eq(schema.saleCheck.organizationId, organizationId), eq(schema.saleCheck.id, id)))
     .limit(1);
   return row ?? null;
+}
+
+/** The client's most common sales over the last 90 days (seen at least twice), for one-click shortcuts */
+export async function commonRoutes(organizationId: string, limit = 4) {
+  const c = schema.saleCheck;
+  const since = new Date(Date.now() - 90 * 24 * 3600 * 1000);
+  const dispatch = sql<string>`${c.input}->>'dispatch'`;
+  const dest = sql<string>`${c.input}->>'dest'`;
+  const cust = sql<string>`${c.input}->>'cust'`;
+  const type = sql<string>`${c.input}->>'type'`;
+  const count = sql<number>`count(*)`.mapWith(Number);
+  const rows = await db()
+    .select({ dispatch, dest, cust, type, n: count })
+    .from(c)
+    .where(and(eq(c.organizationId, organizationId), gte(c.createdAt, since)))
+    .groupBy(dispatch, dest, cust, type)
+    .orderBy(desc(sql`count(*)`))
+    .limit(limit);
+  return rows
+    .filter((r) => r.n >= 2 && (r.type === "B2B" || r.type === "B2C"))
+    .map((r) => ({ dispatch: r.dispatch, dest: r.dest, cust: r.cust, type: r.type as "B2B" | "B2C" }));
 }

@@ -321,7 +321,8 @@ export function Seg<T extends string>({
   labelledBy,
 }: {
   name: string;
-  value: T;
+  /** Empty string = nothing picked yet */
+  value: T | "";
   options: { value: T; label: string }[];
   onChange: (v: T) => void;
   labelledBy?: string;

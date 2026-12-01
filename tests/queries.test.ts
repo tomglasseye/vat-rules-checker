@@ -67,3 +67,26 @@ test("live version number", async () => {
   expect(await getLiveVersion("org_demo")).toBe(1);
   expect(await getLiveVersion("org_acme")).toBeNull();
 });
+
+test("client set-up: warehouses are saved in the organisation's metadata", async () => {
+  const { getClientSetup, saveClientSetup, parseSetup } = await import("../app/models/clients.server");
+  expect(await getClientSetup("org_demo")).toEqual({ warehouses: ["UK", "Netherlands"] });
+  // Saved in the checker's order, unknown places dropped
+  await saveClientSetup("org_acme", { warehouses: ["France", "Narnia", "UK"] });
+  expect(await getClientSetup("org_acme")).toEqual({ warehouses: ["UK", "France"] });
+  expect(parseSetup("not json")).toEqual({ warehouses: [] });
+});
+
+test("common routes: sales seen at least twice, most frequent first", async () => {
+  const { commonRoutes, saveCheck } = await import("../app/models/checks.server");
+  const sale = (dest: string) => ({ dispatch: "Netherlands", dest, cust: dest, type: "B2C" as const, vies: "unchecked" as const, value: "low" as const, vatNumber: "" });
+  for (const dest of ["Germany", "Germany", "Germany", "France", "France", "Spain"]) {
+    const r = await saveCheck({ organizationId: "org_demo", userId: "usr_demo_staff", ruleSetId: "rs_demo_v1", orderRef: "", sale: sale(dest), viesLookupId: null });
+    expect(r.ok).toBe(true);
+  }
+  expect(await commonRoutes("org_demo")).toEqual([
+    { dispatch: "Netherlands", dest: "Germany", cust: "Germany", type: "B2C" },
+    { dispatch: "Netherlands", dest: "France", cust: "France", type: "B2C" },
+  ]);
+  expect(await commonRoutes("org_acme")).toEqual([]);
+});

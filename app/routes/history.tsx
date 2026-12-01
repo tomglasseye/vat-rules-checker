@@ -1,6 +1,6 @@
 import { Form, Link } from "react-router";
 import { Banner, Card, LevelIcon, PageHeader, buttonClass } from "~/components/ui";
-import { describeInputs, fmtPct, LEVEL_LABEL } from "~/engine";
+import { describeInputs, fmtPct, inputToParams, LEVEL_LABEL } from "~/engine";
 import { authContext } from "~/lib/auth.server";
 import { listChecks } from "~/models/checks.server";
 import type { Route } from "./+types/history";
@@ -19,6 +19,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       id: r.id,
       orderRef: r.orderRef,
       route: describeInputs(r.input),
+      again: `/check?${inputToParams(r.input)}`,
       code: r.result.code,
       rate: r.result.rate,
       level: r.result.level,
@@ -55,7 +56,7 @@ export default function History({ loaderData }: Route.ComponentProps) {
         </Card>
       ) : (
         <Card className="overflow-x-auto">
-          <table className="data-table min-w-[760px]">
+          <table className="data-table min-w-[860px]">
             <thead>
               <tr>
                 <th>When</th>
@@ -63,6 +64,7 @@ export default function History({ loaderData }: Route.ComponentProps) {
                 <th>Sale</th>
                 <th>Result</th>
                 <th>By</th>
+                <th><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -83,6 +85,9 @@ export default function History({ loaderData }: Route.ComponentProps) {
                     </div>
                   </td>
                   <td className="align-top whitespace-nowrap text-muted">{r.by}</td>
+                  <td className="align-top text-right whitespace-nowrap">
+                    <Link to={r.again} className={buttonClass("default", "sm")}>Check again</Link>
+                  </td>
                 </tr>
               ))}
             </tbody>

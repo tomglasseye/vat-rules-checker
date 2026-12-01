@@ -2,9 +2,10 @@ import { useState } from "react";
 import { data, useFetcher } from "react-router";
 import { Checker } from "~/components/Checker";
 import { Banner, Button } from "~/components/ui";
-import { DEFAULT_INPUT, describeInputs, evaluate, inputFromParams, saleFromJson, scenarioFromResult, type CheckInput } from "~/engine";
+import { describeInputs, draftFromParams, evaluate, saleFromJson, scenarioFromResult, type CheckInput } from "~/engine";
 import { authContext, clientFromSlug } from "~/lib/auth.server";
 import { ratesOn } from "~/models/rates.server";
+import { getClientSetup } from "~/models/clients.server";
 import { getDraft, saveDraft } from "~/models/rules.server";
 import type { Route } from "./+types/client-try";
 
@@ -13,12 +14,13 @@ export const meta: Route.MetaFunction = () => [{ title: "Try the draft · Admin 
 export async function loader({ request, params, context }: Route.LoaderArgs) {
   const auth = context.get(authContext);
   const org = clientFromSlug(auth, params.slug);
-  const [draft, rates] = await Promise.all([getDraft(org.id, auth.user.id), ratesOn()]);
+  const [draft, rates, setup] = await Promise.all([getDraft(org.id, auth.user.id), ratesOn(), getClientSetup(org.id)]);
   return {
     client: { id: org.id, slug: org.slug, name: org.name },
     rules: draft.rules,
     rates,
-    initial: inputFromParams(new URL(request.url).searchParams, DEFAULT_INPUT),
+    initial: draftFromParams(new URL(request.url).searchParams),
+    warehouses: setup.warehouses,
   };
 }
 
@@ -55,7 +57,7 @@ function SaveAsTest({ inp }: { inp: CheckInput }) {
 }
 
 export default function ClientTry({ loaderData }: Route.ComponentProps) {
-  const { client, rules, rates, initial } = loaderData;
+  const { client, rules, rates, initial, warehouses } = loaderData;
   return (
     <>
       <div className="mb-4">
@@ -67,6 +69,7 @@ export default function ClientTry({ loaderData }: Route.ComponentProps) {
         initial={initial}
         organizationId={client.id}
         showInternals
+        warehouses={warehouses}
         ruleHref={(id) => `/admin/clients/${client.slug}?rule=${encodeURIComponent(id)}`}
         versionLabel="Draft rules"
         footer={({ inp }) => <SaveAsTest inp={{ ...inp, vatNumber: "" }} />}
